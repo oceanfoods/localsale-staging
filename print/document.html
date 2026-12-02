@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+  A4 template for the Delivery Note, Sales Receipt and Tax Invoice. Edit freely; the app fills it in.
+    {{name}}              text (escaped)          e.g. {{number}}, {{company.name}}, {{customer.tin}}
+    {{#name}}…{{/name}}   shown when name is set; repeated for each item of a list ({{#lines}})
+    {{^name}}…{{/name}}   shown when name is empty
+  Flags: is_dn, is_sr, is_ti. Values are in web/src/lib/print.ts (viewOf). Files next to this one, such as
+  logo.png, can be linked by name.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{title}} {{number}}</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 12mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 10.5pt/1.35 "Cambria", "Georgia", "Times New Roman", serif; color: #111; background: #fff; }
+  .page { width: 182mm; min-height: 270mm; margin: 0 auto; display: flex; flex-direction: column; }
+  @media screen { body { background: #e9e9e6; padding: 12mm 0; } .page { background: #fff; padding: 14mm; width: 210mm; min-height: 297mm; box-shadow: 0 1px 6px rgba(0,0,0,.2); } }
+
+  .brand { display: flex; align-items: center; justify-content: center; gap: 6mm; margin-bottom: 3mm; }
+  .brand img { height: 26mm; }
+  .brand h1 { font-size: 26pt; margin: 0; letter-spacing: .3px; }
+  .title { text-align: center; font-size: 17pt; font-weight: bold; margin: 2mm 0 6mm; }
+
+  .head { display: grid; grid-template-columns: 1fr 74mm; gap: 8mm; align-items: start; }
+  .party h3 { font-style: italic; font-size: 10.5pt; margin: 0 0 1mm; }
+  .box { border: 1px solid #111; border-radius: 3mm; padding: 2.5mm 4mm; min-height: 18mm; margin-bottom: 4mm; }
+  .meta { border-collapse: collapse; width: 100%; margin-top: 5mm; }
+  .meta td { border: 1.5px solid #111; padding: 1.2mm 2.5mm; }
+  .meta td:first-child { font-weight: bold; width: 30mm; white-space: nowrap; }
+  .tin { text-align: right; font-weight: bold; margin: 1mm 0 2mm; }
+
+  .lines { flex: 1; display: flex; flex-direction: column; }
+  table.items { width: 100%; border-collapse: collapse; }
+  table.items th { background: #d9d9d6; border: 1.5px solid #111; padding: 2mm; font-weight: bold; }
+  table.items td { border-left: 1.5px solid #111; border-right: 1.5px solid #111; padding: 1.5mm 2mm; vertical-align: top; }
+  /* The table always reaches 105mm; the empty last row takes the spare height, like the paper form. */
+  table.items { height: 105mm; }
+  table.items tbody tr { height: 1px; }
+  table.items tr.filler { height: auto; }
+  table.items tr.filler td { border-bottom: 1.5px solid #111; }
+  .num { text-align: right; white-space: nowrap; }
+  .c-qty { width: 26mm; } .c-rate { width: 24mm; } .c-amt { width: 36mm; white-space: nowrap; }
+
+  .totals { display: flex; justify-content: space-between; align-items: start; margin-top: -1.5px; }
+  .dn { border: 1.5px solid #111; display: flex; }
+  .dn b, .dn span { padding: 1.5mm 4mm; } .dn b { border-right: 1.5px solid #111; font-style: italic; } .dn span { min-width: 30mm; }
+  .total { padding-top: 2mm; display: grid; grid-template-columns: auto 34mm; column-gap: 8mm; row-gap: 1mm; }
+  .total { font-weight: bold; border-bottom: 3px double #111; padding-bottom: 1mm; }
+
+  .notes { margin-top: 7mm; font-size: 9.5pt; }
+  .notes p { margin: 0; }
+  .terms { display: flex; gap: 8mm; margin-top: 3mm; }
+  .check { display: inline-block; width: 4mm; height: 4mm; border: 1px solid #111; vertical-align: -0.6mm; margin-left: 1.5mm; }
+
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 20mm; margin-top: 16mm; }
+  .sign div { border-top: 1px solid #111; padding-top: 1.5mm; font-weight: bold; }
+  .sign small { display: block; font-weight: normal; }
+  footer { text-align: center; font-size: 9.5pt; margin-top: 10mm; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="brand">
+    <img src="logo.png" alt="" onerror="this.remove()">
+    <h1>{{company.name}}</h1>
+  </div>
+  <div class="title">{{title}}</div>
+
+  <div class="head">
+    <div class="party">
+      <h3>{{#is_dn}}Deliver To{{/is_dn}}{{^is_dn}}Bill To{{/is_dn}}</h3>
+      <div class="box">
+        {{customer.name}}
+        {{#customer.tin}}<br>TIN: {{customer.tin}}{{/customer.tin}}
+      </div>
+      {{#is_ti}}
+      <h3>Ship To</h3>
+      <div class="box">{{customer.name}}</div>
+      {{/is_ti}}
+    </div>
+    <div>
+      <table class="meta">
+        <tr><td>Date</td><td>{{date}}</td></tr>
+        <tr><td>{{number_label}}</td><td>{{number}}</td></tr>
+        {{#due_date}}<tr><td>Invoice Due</td><td>{{due_date}}</td></tr>{{/due_date}}
+        <tr><td>PO No.</td><td>{{po_reference}}</td></tr>
+        <tr><td>Order</td><td>{{order_number}}</td></tr>
+      </table>
+    </div>
+  </div>
+  {{#company.tin}}<div class="tin">TIN: {{company.tin}}</div>{{/company.tin}}
+
+  <div class="lines">
+    <div>
+      <table class="items">
+        <thead><tr><th>Description</th><th class="c-qty">QTY</th><th class="c-rate">Rate</th><th class="c-amt">Amount (MVR)</th></tr></thead>
+        <tbody>
+          {{#lines}}<tr><td>{{description}}</td><td class="num">{{qty}}</td><td class="num">{{rate}}</td><td class="num">{{amount}}</td></tr>{{/lines}}
+          <tr class="filler"><td></td><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="totals">
+      <div class="dn">{{^is_dn}}<b>DN. No :</b><span>{{dn_number}}</span>{{/is_dn}}{{#is_dn}}<b>Order :</b><span>{{order_number}}</span>{{/is_dn}}</div>
+      <div class="total">
+        <span>Total</span><span class="num">MVR {{total}}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    {{#is_ti}}
+    <p>- Any discrepancies found in this invoice should be brought to notice within 2 days.</p>
+    <p>- Please pay on or before the due date.</p>
+    <p>- Payment for overdue bills shall be accepted with a fine of 0.15% per day.</p>
+    <p>- Please make account payee cheques payable to {{company.name}}</p>
+    {{/is_ti}}
+    {{^is_dn}}
+    {{#company.bank_account_number}}
+    <p>{{#is_ti}}Or transfer to:{{/is_ti}}{{^is_ti}}Bank details:{{/is_ti}}</p>
+    {{#company.bank_usd_account_number}}<p>&nbsp;&nbsp;&nbsp;{{company.bank_name}} USD account number: {{company.bank_usd_account_number}}</p>{{/company.bank_usd_account_number}}
+    <p>&nbsp;&nbsp;&nbsp;{{company.bank_name}} MVR account number: {{company.bank_account_number}}</p>
+    {{/company.bank_account_number}}
+    {{/is_dn}}
+    {{#is_sr}}
+    <div class="terms">Payment terms: <span>Cash<i class="check"></i></span><span>Cheque<i class="check"></i></span><span>Transfer<i class="check"></i></span></div>
+    {{/is_sr}}
+  </div>
+
+  {{#is_dn}}
+  <div class="sign">
+    <div>Dispatched By<small>{{prepared_by}}</small></div>
+    <div>Goods Received By<small>Name &amp; signature</small></div>
+  </div>
+  {{/is_dn}}
+  {{#is_sr}}
+  <div class="sign">
+    <div>Prepared By<small>{{prepared_by}}</small></div>
+    <div>Payment Received By<small>Name &amp; signature</small></div>
+  </div>
+  {{/is_sr}}
+  {{#is_ti}}
+  <div class="sign">
+    <div>Prepared and Checked By<small>{{prepared_by}}</small></div>
+    <div>Authorized Signatory<small>&nbsp;</small></div>
+  </div>
+  {{/is_ti}}
+
+  <footer>
+    {{company.name}}, {{company.address}}<br>
+    {{#company.male_office_phone}}Malé office: {{company.male_office_phone}}{{/company.male_office_phone}}
+    {{#company.barge_office_phone}} · Barge office: {{company.barge_office_phone}}{{/company.barge_office_phone}}
+  </footer>
+</div>
+</body>
+</html>
